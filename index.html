@@ -676,13 +676,26 @@ function makeScene(){
       const dx=ex-x, dy=ey-y, length=Math.hypot(dx,dy);
       return [-dy/length,dx/length,(dy*x-dx*y)/length];
     });
+    function smooth(value){
+      const t=THREE.MathUtils.clamp(value,0,1);
+      return t*t*(3-2*t);
+    }
     function height(x,y){
       const u=x*textureUnits, v=y*textureUnits;
+      const radial=Math.hypot(u,v);
       const triangleDistance=Math.abs(Math.max(...edges.map(([a,b,c])=>a*u+b*v+c)));
-      const circleDistance=Math.abs(Math.hypot(u,v)-214);
+      const circleDistance=Math.abs(radial-214);
       const distance=Math.min(triangleDistance,circleDistance);
-      const bevel=THREE.MathUtils.clamp((13.5-distance)/7,0,1);
-      return surface-depth*bevel*bevel*(3-2*bevel);
+      const outerRecess=depth*smooth((13.5-distance)/7);
+
+      // Each inner groove fits between two sides of the triangle.
+      const angle=Math.atan2(v,u)*180/Math.PI;
+      const arcOffset=Math.abs((angle+330)%120-60);
+      const arcEnds=smooth((43-arcOffset)/10);
+      const innerWall=smooth((radial-120)/9);
+      const outerWall=smooth((154-radial)/21);
+      const innerRecess=.033*arcEnds*innerWall*outerWall;
+      return surface-Math.max(outerRecess,innerRecess);
     }
     const positions=[0,0,surface], uvs=[.5,.5], indices=[];
     const radii=[.16];
